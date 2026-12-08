@@ -888,11 +888,25 @@ public sealed class Vector<TT> : IEnumerable<TT>, IEquatable<Vector<TT>>
 
 public static class VectorComparableExtensions
 {
+    /// <summary>
+    /// Helper function to compare two objects in the vector, showing if one is greater than another
+    /// </summary>
+    /// <param name="item1">The first item to compare</param>
+    /// <param name="item2">The second item to compare</param>
+    /// <typeparam name="TT">The generic type for items in the vector</typeparam>
+    /// <returns>true if item1 is greater than item 2, else false</returns>
     private static bool Greater<TT>(TT item1, TT item2) where TT : IComparable<TT>
     {
         return Comparer<TT>.Default.Compare(item1, item2) > 0;
     }
 
+    /// <summary>
+    /// Helper function to compare two objects in the vector, showing if one is less than another
+    /// </summary>
+    /// <param name="item1">The first item to compare</param>
+    /// <param name="item2">The second item to compare</param>
+    /// <typeparam name="TT">The generic type for items in the vector</typeparam>
+    /// <returns>true if item1 is less than item 2, else false</returns>
     private static bool LessThan<TT>(TT item1, TT item2) where TT : IComparable<TT>
     {
         return Comparer<TT>.Default.Compare(item1, item2) < 0;
