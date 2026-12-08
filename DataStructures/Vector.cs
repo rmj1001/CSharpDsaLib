@@ -2,7 +2,7 @@
 
 // ReSharper disable MemberCanBePrivate.Global
 
-namespace ProductCatalog.DataStructures;
+namespace CSharpDsaLib.DataStructures;
 
 public sealed class Vector<TT> : IEnumerable<TT>, IEquatable<Vector<TT>>
 {

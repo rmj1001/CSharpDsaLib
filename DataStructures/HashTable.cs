@@ -1,4 +1,4 @@
-﻿namespace ProductCatalog.DataStructures;
+﻿namespace CSharpDsaLib.DataStructures;
 
 /// <summary>
 ///     Key/Value pair for hash table
