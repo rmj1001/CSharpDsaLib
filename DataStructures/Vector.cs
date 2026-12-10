@@ -621,7 +621,7 @@ public sealed class Vector<TT> : IEnumerable<TT>, IEquatable<Vector<TT>>
     }
 
     /// <summary>
-    ///     Set a value at the provided index, overwriting any data that was there.
+    ///     Add a value at the provided index, overwriting any data that was there.
     /// </summary>
     /// <param name="index">The index of the item</param>
     /// <param name="item">The item to add to the vector</param>
