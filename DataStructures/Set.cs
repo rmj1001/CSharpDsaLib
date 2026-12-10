@@ -36,6 +36,29 @@ public class Set<TValue>: IEnumerable<TValue> where TValue : notnull
     ///     The number of buckets in the table array
     /// </summary>
     private int Capacity { get; set; }
+    
+    /// <summary>
+    ///     Add a new value to the Set if it does not exist
+    /// </summary>
+    /// <param name="value">Key</param>
+    /// <returns>true if value added to set, false otherwise</returns>
+    public bool Add(TValue value)
+    {
+        // Get the bucket vector in the table
+        var bucket = Bucket(value);
+
+        foreach(var bucketValue in bucket)
+            if (EqualityComparer<TValue>.Default.Equals(bucketValue, value))
+                return false;
+
+        bucket.Append(value);
+        Count++;
+        
+        // Resize if necessary
+        TryResize();
+
+        return true;
+    }
 
     /// <summary>
     ///     Get the bucket (vector) associated with a value's hash value
@@ -73,6 +96,37 @@ public class Set<TValue>: IEnumerable<TValue> where TValue : notnull
 
         for (var i = 0; i < Capacity; i++) _table[i] = new Vector<TValue>();
     }
+    
+    /// <summary>
+    /// Set subtraction
+    /// </summary>
+    /// <param name="other">Other enumerable</param>
+    /// <exception cref="ArgumentNullException">Other enumerable cannot be null</exception>
+    public void ExceptWith(IEnumerable<TValue> other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        if (ReferenceEquals(this, other))
+        {
+            Empty();
+            return;
+        }
+        
+        foreach (var item in other) Remove(item);
+    }
+    
+    /// <summary>
+    /// Convert Sets into Enumerators
+    /// </summary>
+    /// <returns></returns>
+    public IEnumerator<TValue> GetEnumerator()
+    {
+        foreach (var bucket in _table)
+        foreach (var item in bucket)
+            yield return item;
+    }
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     /// <summary>
     ///     Convert the value into an integer index pointing to an
@@ -89,6 +143,23 @@ public class Set<TValue>: IEnumerable<TValue> where TValue : notnull
         if (code == int.MinValue) code = int.MaxValue - 1;
         
         return Math.Abs(code) % Capacity;
+    }
+    
+    /// <summary>
+    /// Create an intersection between this set and another enumerable
+    /// </summary>
+    /// <param name="other">other enumerable</param>
+    /// <exception cref="ArgumentNullException">other enumerable cannot be null</exception>
+    public void IntersectWith(IEnumerable<TValue> other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        if (ReferenceEquals(this, other)) return;
+
+        var otherSet = new Set<TValue>();
+        otherSet.UnionWith(other);
+        
+        foreach(var item in Items())
+            if (!otherSet.Contains(item)) Remove(item);
     }
 
     /// <summary>
@@ -108,7 +179,7 @@ public class Set<TValue>: IEnumerable<TValue> where TValue : notnull
 
         return items;
     }
-
+    
     /// <summary>
     ///     Ratio of values to Set capacity. Resize once 75% threshold is reached.
     /// </summary>
@@ -140,29 +211,6 @@ public class Set<TValue>: IEnumerable<TValue> where TValue : notnull
     }
 
     /// <summary>
-    ///     Add a new value to the Set if it does not exist
-    /// </summary>
-    /// <param name="value">Key</param>
-    /// <returns>true if value added to set, false otherwise</returns>
-    public bool Add(TValue value)
-    {
-        // Get the bucket vector in the table
-        var bucket = Bucket(value);
-
-        foreach(var bucketValue in bucket)
-            if (EqualityComparer<TValue>.Default.Equals(bucketValue, value))
-                return false;
-
-        bucket.Append(value);
-        Count++;
-        
-        // Resize if necessary
-        TryResize();
-
-        return true;
-    }
-
-    /// <summary>
     ///     Double the size of the set if the load factor reaches 75%
     /// </summary>
     private void TryResize()
@@ -184,45 +232,16 @@ public class Set<TValue>: IEnumerable<TValue> where TValue : notnull
         }
     }
 
-    public IEnumerator<TValue> GetEnumerator()
-    {
-        foreach (var bucket in _table)
-        foreach (var item in bucket)
-            yield return item;
-    }
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
+    /// <summary>
+    /// Create a mathematical union between this set and another enumerable
+    /// </summary>
+    /// <param name="other">other enumerable</param>
+    /// <exception cref="ArgumentNullException">other enumerable cannot be null</exception>
     public void UnionWith(IEnumerable<TValue> other)
     {
         ArgumentNullException.ThrowIfNull(other);
         if (ReferenceEquals(this, other)) return;
         
         foreach (var item in other) Add(item);
-    }
-
-    public void ExceptWith(IEnumerable<TValue> other)
-    {
-        ArgumentNullException.ThrowIfNull(other);
-
-        if (ReferenceEquals(this, other))
-        {
-            Empty();
-            return;
-        }
-        
-        foreach (var item in other) Remove(item);
-    }
-
-    public void IntersectWith(IEnumerable<TValue> other)
-    {
-        ArgumentNullException.ThrowIfNull(other);
-        if (ReferenceEquals(this, other)) return;
-
-        var otherSet = new Set<TValue>();
-        otherSet.UnionWith(other);
-        
-        foreach(var item in Items())
-            if (!otherSet.Contains(item)) Remove(item);
     }
 }
