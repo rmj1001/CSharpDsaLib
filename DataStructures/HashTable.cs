@@ -3,32 +3,32 @@
 /// <summary>
 ///     Key/Value pair for hash table
 /// </summary>
-/// <typeparam name="TK">Keys</typeparam>
-/// <typeparam name="TV">Values</typeparam>
-public struct KvPair<TK, TV>
+/// <typeparam name="TKey">Keys</typeparam>
+/// <typeparam name="TValue">Values</typeparam>
+public struct KvPair<TKey, TValue>
 {
     /// <summary>
     ///     Hash table key
     /// </summary>
-    public TK Key;
+    public TKey Key;
 
     /// <summary>
     ///     Value associated with hash table key
     /// </summary>
-    public TV Value;
+    public TValue Value;
 }
 
-internal class HashTable<TK, TV> where TK : notnull
+public class HashTable<TKey, TValue> where TKey : notnull
 {
     /// <summary>
-    ///     The minimum/default number of linked lists in the hash table
+    ///     The minimum/default number of vectors in the hash table
     /// </summary>
     private const int DefaultCapacity = 10;
 
     /// <summary>
-    ///     The array containing linked list buckets for key/value pairs
+    ///     The array containing vector buckets for key/value pairs
     /// </summary>
-    private LinkedList<KvPair<TK, TV>>[] _table;
+    private Vector<KvPair<TKey, TValue>>[] _table;
 
     /// <summary>
     ///     Hash table constructor
@@ -37,9 +37,9 @@ internal class HashTable<TK, TV> where TK : notnull
     {
         Capacity = DefaultCapacity;
         Count = 0;
-        _table = new LinkedList<KvPair<TK, TV>>[Capacity];
+        _table = new Vector<KvPair<TKey, TValue>>[Capacity];
 
-        for (var i = 0; i < Capacity; i++) _table[i] = new LinkedList<KvPair<TK, TV>>();
+        for (var i = 0; i < Capacity; i++) _table[i] = new Vector<KvPair<TKey, TValue>>();
     }
 
     /// <summary>
@@ -59,18 +59,18 @@ internal class HashTable<TK, TV> where TK : notnull
     ///     var value = HashTable[key];
     /// </summary>
     /// <param name="key"></param>
-    public TV this[TK key]
+    public TValue this[TKey key]
     {
         get => Get(key);
         set => Set(key, value);
     }
 
     /// <summary>
-    ///     Get the bucket (linked list) associated with a key's hash value
+    ///     Get the bucket (vector) associated with a key's hash value
     /// </summary>
     /// <param name="key">Key</param>
-    /// <returns>Linked list</returns>
-    private LinkedList<KvPair<TK, TV>> Bucket(TK key)
+    /// <returns>vector</returns>
+    private Vector<KvPair<TKey, TValue>> Bucket(TKey key)
     {
         var index = IndexOf(key);
         return _table[index];
@@ -81,10 +81,10 @@ internal class HashTable<TK, TV> where TK : notnull
     /// </summary>
     /// <param name="key">Key to search for</param>
     /// <returns>true if key exists, else false</returns>
-    public bool ContainsKey(TK key)
+    public bool ContainsKey(TKey key)
     {
         foreach (var pair in Bucket(key))
-            if (Equals(pair.Key, key))
+            if (EqualityComparer<TKey>.Default.Equals(pair.Key, key))
                 return true;
 
         return false;
@@ -97,9 +97,9 @@ internal class HashTable<TK, TV> where TK : notnull
     {
         Capacity = DefaultCapacity;
         Count = 0;
-        _table = new LinkedList<KvPair<TK, TV>>[Capacity];
+        _table = new Vector<KvPair<TKey, TValue>>[Capacity];
 
-        for (var i = 0; i < Capacity; i++) _table[i] = new LinkedList<KvPair<TK, TV>>();
+        for (var i = 0; i < Capacity; i++) _table[i] = new Vector<KvPair<TKey, TValue>>();
     }
 
     /// <summary>
@@ -107,14 +107,14 @@ internal class HashTable<TK, TV> where TK : notnull
     /// </summary>
     /// <param name="key">The key to search for</param>
     /// <returns>Associated value</returns>
-    /// <exception cref="Exception">Key not found</exception>
+    /// <exception cref="KeyNotFoundException">Key not found</exception>
     // ReSharper disable once MemberCanBePrivate.Global
-    public TV Get(TK key)
+    public TValue Get(TKey key)
     {
         var bucket = Bucket(key);
 
         foreach (var pair in bucket)
-            if (Equals(pair.Key, key))
+            if (EqualityComparer<TKey>.Default.Equals(pair.Key, key))
                 return pair.Value;
 
         throw new KeyNotFoundException($"Key {key} not found.");
@@ -126,10 +126,15 @@ internal class HashTable<TK, TV> where TK : notnull
     /// </summary>
     /// <param name="key">key</param>
     /// <returns>index integer</returns>
-    private int IndexOf(TK key)
+    private int IndexOf(TKey key)
     {
         ArgumentNullException.ThrowIfNull(key);
-        return Math.Abs(key.GetHashCode()) % Capacity;
+        
+        var code = key.GetHashCode();
+
+        if (code == int.MinValue) code = int.MaxValue - 1;
+        
+        return Math.Abs(code) % Capacity;
     }
 
     /// <summary>
@@ -137,9 +142,9 @@ internal class HashTable<TK, TV> where TK : notnull
     /// </summary>
     /// <returns>array of key/value pairs</returns>
     // ReSharper disable once MemberCanBePrivate.Global
-    public Vector<KvPair<TK, TV>> Items()
+    public Vector<KvPair<TKey, TValue>> Items()
     {
-        var items = new Vector<KvPair<TK, TV>>();
+        var items = new Vector<KvPair<TKey, TValue>>();
 
         foreach (var bucket in _table)
         foreach (var item in bucket)
@@ -152,12 +157,12 @@ internal class HashTable<TK, TV> where TK : notnull
     ///     Get an array of all keys in the hash table
     /// </summary>
     /// <returns>Array of keys</returns>
-    public Vector<TK> Keys()
+    public Vector<TKey> Keys()
     {
-        var items = Items();
-        var keys = new Vector<TK>();
+        var keys = new Vector<TKey>();
 
-        foreach (var item in items)
+        foreach (var bucket in _table)
+        foreach (var item in bucket)
             keys.Append(item.Key);
 
         return keys;
@@ -167,12 +172,12 @@ internal class HashTable<TK, TV> where TK : notnull
     ///     Get an array of all values in the hash table
     /// </summary>
     /// <returns>Array of values</returns>
-    public Vector<TV> Values()
+    public Vector<TValue> Values()
     {
-        var items = Items();
-        var values = new Vector<TV>();
+        var values = new Vector<TValue>();
 
-        foreach (var item in items)
+        foreach (var bucket in _table)
+        foreach (var item in bucket)
             values.Append(item.Value);
 
         return values;
@@ -192,36 +197,17 @@ internal class HashTable<TK, TV> where TK : notnull
     /// </summary>
     /// <param name="key">Key</param>
     /// <returns>true if key/value pair is removed, else false</returns>
-    public bool Remove(TK key)
+    public bool Remove(TKey key)
     {
-        // Get the bucket linked list where the key may be located
+        // Get the bucket where the key may be located
         var bucket = Bucket(key);
 
-        // ChecTK if first node exists
-        if (bucket.First == null) return false;
-
-        var current = bucket.First;
-
-        // ChecTK if first node's first value is the key, remove first node if true
-        if (Equals(current.Value.Key, key))
-            // current.Value.Item1 == key
+        for (var i = 0; i < bucket.Count; i++)
         {
-            bucket.RemoveFirst();
+            if (!EqualityComparer<TKey>.Default.Equals(bucket[i].Key, key)) continue;
+            bucket.Pop(i);
             Count--;
             return true;
-        }
-
-        // ChecTK next node and so on after first node
-        while (current.Next != null)
-        {
-            if (Equals(current.Next.Value.Key, key))
-            {
-                bucket.Remove(current.Next);
-                Count--;
-                return true;
-            }
-
-            current = current.Next;
         }
 
         return false;
@@ -234,38 +220,32 @@ internal class HashTable<TK, TV> where TK : notnull
     /// <param name="key">Key</param>
     /// <param name="value">Value</param>
     // ReSharper disable once MemberCanBePrivate.Global
-    public void Set(TK key, TV value)
+    public void Set(TKey key, TValue value)
     {
         // Get the bucket vector in the table
         var bucket = Bucket(key);
-        var node = bucket.First;
 
-        while (node != null)
+        for (var i = 0; i < bucket.Count; i++)
         {
-            var pair = node.Value;
-
-            if (Equals(pair.Key, key))
+            if (!EqualityComparer<TKey>.Default.Equals(bucket[i].Key, key)) continue;
+            
+            bucket[i] = new KvPair<TKey, TValue>
             {
-                node.Value = new KvPair<TK, TV>
-                {
-                    Key = key,
-                    Value = value
-                };
-                return;
-            }
-
-            node = node.Next;
+                Key = key,
+                Value = value
+            };
+            
+            return;
         }
 
-        // Append the key/value pair to the end
-        bucket.AddLast(new KvPair<TK, TV>
+        bucket.Append(new KvPair<TKey, TValue>
         {
             Key = key,
             Value = value
         });
-        Count += 1;
-
-
+        
+        Count++;
+        
         // Resize if necessary
         TryResize();
     }
@@ -281,16 +261,14 @@ internal class HashTable<TK, TV> where TK : notnull
 
         Capacity *= 2;
         Count = 0;
-        _table = new LinkedList<KvPair<TK, TV>>[Capacity];
+        _table = new Vector<KvPair<TKey, TValue>>[Capacity];
 
-        for (var i = 0; i < Capacity; i++) _table[i] = new LinkedList<KvPair<TK, TV>>();
+        for (var i = 0; i < Capacity; i++) _table[i] = new Vector<KvPair<TKey, TValue>>();
 
         foreach (var item in oldItems)
         {
-            var key = item.Key;
-            var value = item.Value;
-
-            Set(key, value);
+            Bucket(item.Key).Append(item);
+            Count++;
         }
     }
 }
